@@ -1,54 +1,23 @@
-// import genFH from './fileheader';
-export default () => {
-    const langId = 'typescript';
-    // const fileheader = genFH(langId);
-    return `
-import {useState} from 'react';
-import {useTranslation} from 'react-i18next';
-
-import YqgSimpleForm from '@yqg/react/src/component/yqg-simple-form';
-
-import Xxx from 'common/resource/xxx';
-import YqgToast from 'common/util/yqg-toast';
-
-import {FormOptions} from '../constant/options';
+export default () => `import * as React from 'react';
 
 type Props = {
-    record?: any,
-    close: (value?: any) => void,
-    dismiss: (reason?: any) => void,
-    location: any
+    name: string;
+    label: string;
+    onSave: (name: string) => void;
+    onCancel: () => void;
 };
 
-const EditModal: React.FC<Props> = ({record, dismiss, close, location}) => {
-    const {t} = useTranslation();
-    const {query: {companyId}} = location;
-    const [values, setValues] = useState({companyId, ...record});
-
-    const onConfirm = async ({record}) => {
-        await Xxx.save(record);
-        YqgToast.success(t('common.submitSuccess'));
-        close();
-    };
-
-    const onChange = ({record: newRecord}) => {
-        setValues(newRecord);
-    };
+export default function EditModal({name, label, onSave, onCancel}: Props) {
+    const [value, setValue] = React.useState(name);
 
     return (
-        <YqgSimpleForm {...{
-            title: record?.id ? t('editAccount') : t('addAccount'),
-            values,
-            options: FormOptions,
-            onCancel: dismiss,
-            onConfirm,
-            onChange,
-            ctx: {companyId, setValues}
-        }}
-        />
+        <dialog open aria-label="编辑">
+            <form onSubmit={event => { event.preventDefault(); onSave(value); }}>
+                <label>{label}<input required value={value} onChange={event => setValue(event.target.value)} /></label>
+                <button type="submit">保存</button>
+                <button type="button" onClick={onCancel}>取消</button>
+            </form>
+        </dialog>
     );
-};
-
-export default EditModal;
-`
 }
+`;

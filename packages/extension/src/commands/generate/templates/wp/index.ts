@@ -1,149 +1,40 @@
-import { lowerFirst } from '@utils/tools';
+export default (name: string) => `import * as React from 'react';
+import Fields from './constant';
+import EditModal from './modal/edit';
+import ViewModal from './modal/view';
 
-export default (name: string) => {
-    const langId = 'typescript';
-    // const fileheader = genFH(langId);
-    return `import { useMemo } from "react";
-import { EditIcon, SearchIcon } from "@/components/icon";
-import { Button } from "@/components/ui/button";
-import YqgTable from "@/components/yqg-table";
-import OpPopover, { IconNode } from "@/components/yqg-table/op-popover";
-import ${name}Http, { SearchParams } from "@/http/api/${lowerFirst(name)}";
-import { useForm } from "react-hook-form";
+export default function ${name}() {
+    const [rows, setRows] = React.useState<{id: number; name: string}[]>([]);
+    const nextId = React.useRef(1);
+    const [editing, setEditing] = React.useState<{id: number; name: string} | null>(null);
+    const [query, setQuery] = React.useState('');
+    const [viewing, setViewing] = React.useState<string | null>(null);
 
-import StatusSwitch from "@/components/yqg-table/status-switch";
-import { useSimpleTableWithQuery } from "@/components/yqg-table/useSimpleTable";
-import { Fields as CommonFields } from "@/constant";
-import { useEnum, useTranslations } from "@/lib/hooks";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-
-import YqgFormLayout from "@/components/yqg-form-layout";
-import EditModal from "./modal/edit";
-import ViewModal from "./modal/view";
-
-import Fields, { pre } from "./constant";
-
-function StatusComp({ record }: { record: any }) {
-    const queryClient = useQueryClient();
-    const editMutate = useMutation({
-        mutationFn: (data: SearchParams) => ${name}Http.update${name}(data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["get${name}List"] });
-        },
-    });
-    return (
-        <StatusSwitch
-            record={record}
-            mutate={editMutate.mutate}
-            key="status"
-            checkedValues={["ENABLE", "DISABLE"]}
-        />
-    );
-}
-
-export default function ${name}List() {
-    
-    const $t = useTranslations("");
-
-    const StatusOptions = useEnum({
-        key: "EnabledState",
-    });
-
-    const form: any = useForm();
-
-    const { data, pagination, onTableChange, onRefresh, refetch } = useSimpleTableWithQuery({
-        fetchApi: ${name}Http.list,
-        queryKey: ["get${name}List"],
-    });
-
-
-    const FormOptions = useMemo(
-        () =>
-            ({
-                fieldDefs: [
-                    Fields.key1
-                ],
-            } as any),
-        [],
-    );
-
-    const TableOptions = useMemo(
-        () => ({
-            colDefs: [
-                Fields.key1,
-                {
-                    ...CommonFields.status,
-                    options: StatusOptions,
-                    staticComp: StatusComp,
-                },
-                {
-                    field: "op",
-                    column: { fixed: "right" },
-                    staticComp: ({ ctx, record }: any) => (
-                        <OpPopover>
-                            <IconNode
-                                onClick={async () => {
-                                    await EditModal.open({
-                                        ${lowerFirst(name)}Info: record
-                                    })
-                                    refetch()
-                                }}
-                                text={ctx.t(pre("modify"))}
-                                icon={<EditIcon />}
-                            />
-                            <IconNode
-                                onClick={() =>
-                                    ViewModal.open({
-                                        ${lowerFirst(name)}Info: record,
-                                    })
-                                }
-                                text={ctx.t("view")}
-                                icon={<SearchIcon />}
-                            />
-                        </OpPopover>   
-                    ),
-                },
-            ],
-        }),
-        [refetch,StatusOptions],
-    );
-
-    const extraBtn = (
-        <>
-            <Button
-                onClick={async () => {
-                    await EditModal.open({
-                        ${lowerFirst(name)}Info: {}
-                    })
-                    refetch()
-                }}
-            >{$t("Common.create")}</Button>
-        </>
-    );
+    function save(name: string) {
+        if (!editing) return;
+        const updated = {...editing, name};
+        setRows(current => current.some(row => row.id === updated.id)
+            ? current.map(row => row.id === updated.id ? updated : row)
+            : [...current, updated]);
+        setEditing(null);
+    }
 
     return (
-        <>
-            <YqgFormLayout
-                form={form}
-                options={FormOptions}
-                onSubmit={onRefresh}
-                onReset={onRefresh}
-                confirmLabel="Common.search"
-                extraBtn={extraBtn}
-            >
-                <YqgTable
-                    ctx={{ t: $t }}
-                    options={TableOptions as any}
-                    records={data?.body?.list || []}
-                    pagination={{
-                        ...pagination,
-                        total: data?.body?.total,
-                    }}
-                    onChange={onTableChange}
-                />
-            </YqgFormLayout>
-        </>
+        <section>
+            <label>{Fields.name.label}<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+            <button onClick={() => setEditing({id: nextId.current++, name: ''})}>新建</button>
+            <table>
+                <thead><tr><th>{Fields.name.label}</th><th>操作</th></tr></thead>
+                <tbody>{rows.filter(row => row.name.includes(query)).map(row => (
+                    <tr key={row.id}>
+                        <td>{row.name}</td>
+                        <td><button onClick={() => setViewing(row.name)}>查看</button> <button onClick={() => setEditing(row)}>编辑</button></td>
+                    </tr>
+                ))}</tbody>
+            </table>
+            {editing && <EditModal key={editing.id} name={editing.name} label={Fields.name.label} onSave={save} onCancel={() => setEditing(null)} />}
+            {viewing !== null && <ViewModal name={viewing} onClose={() => setViewing(null)} />}
+        </section>
     );
 }
-`
-}
+`;

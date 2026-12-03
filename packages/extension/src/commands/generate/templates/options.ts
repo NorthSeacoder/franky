@@ -1,37 +1,7 @@
-// import genFH from './fileheader';
-export default () => {
-    const langId = 'typescript';
-    // const fileheader = genFH(langId);
-    return `
-import {defineForm, defineTable} from '@yqg/type';
+export default () => `import Fields from './fields';
 
-import {fixedRight,op} from 'src/common/constant/fields';
-
-import Fields from './fields';
-
-export const FormOptions = Object.freeze(defineForm({
-    fieldDefs: [
-        Fields.name,
-    ]
-}));
-
-export const EditModalFormOptions = Object.freeze(defineForm({
-    fieldDefs: [
-        Fields.name,
-    ]
-}));
-
-export const DetailFormOptions = Object.freeze(defineForm({
-    fieldDefs: [
-        Fields.name,
-    ]
-}));
-
-export const TableOptions = Object.freeze(defineTable({
-    colDefs: [
-        Fields.name,
-        fixedRight(op)
-    ]
-}));
+export const FormOptions = {fieldDefs: [Fields.name]};
+export const EditModalFormOptions = FormOptions;
+export const DetailFormOptions = FormOptions;
+export const TableOptions = {colDefs: [Fields.name]};
 `;
-};

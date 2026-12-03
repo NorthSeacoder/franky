@@ -1,101 +1,36 @@
-// import genFH from './fileheader';
-
-export const EditModalTpl = ({name}: {name: string}) => {
-    const langId = 'vue';
-    // const fileheader = genFH(langId);
-    return `
-<template>
-    <yqg-simple-form
-        :title="title"
-        :options="EditModalFormOptions"
-        :values="record"
-        @confirm="onConfirm"
-        @cancel="dismiss"
-    />
+export const EditModalTpl = ({name}: {name: string}) => `<template>
+    <dialog open aria-label="编辑">
+        <form @submit.prevent="$emit('save', {...record, name: value})">
+            <label>{{ label }}<input v-model="value" required></label>
+            <button type="submit">保存</button>
+            <button type="button" @click="$emit('cancel')">取消</button>
+        </form>
+    </dialog>
 </template>
 
-<script type="text/babel">
-
-import {modal} from 'src/common/mixin';
-import Xxx from 'src/common/resource/xxx';
-
+<script>
 import {EditModalFormOptions} from '../constant/options';
-
 export default {
-    name: '${name}',
-
-    mixins: [modal],
-
-    inject: ['opSuccess'],
-
-    props: {
-        record: {
-            type: Object,
-            default: () => ({})
-        }
-    },
-
-    data() {
-        return {
-            EditModalFormOptions,
-        };
-    },
-
-    computed: {
-        title() {
-            return this.record.id ? '编辑' : '创建';
-        }
-    },
-
-    methods: {
-        async onConfirm({record}) {
-            await Xxx.save(record);
-            this.opSuccess();
-            this.close();
-        }
-    }
+    name: '${name}EditModal',
+    props: {record: {type: Object, required: true}},
+    data() { return {value: this.record.name, label: EditModalFormOptions.fieldDefs[0].label}; }
 };
 </script>
 `;
-};
 
-export const DetailModalTpl = ({name}: {name: string}) => {
-    const langId = 'vue';
-    // const fileheader = genFH(langId);
-    return `
-<template>
-    <yqg-static-form
-        title="详情"
-        :options="DetailFormOptions"
-        :values="record"
-    />
+export const DetailModalTpl = ({name}: {name: string}) => `<template>
+    <dialog open aria-label="详情">
+        <p>{{ label }}: {{ record.name }}</p>
+        <button @click="$emit('close')">关闭</button>
+    </dialog>
 </template>
 
-<script type="text/babel">
-import {modal} from 'src/common/mixin';
-
+<script>
 import {DetailFormOptions} from '../constant/options';
-
 export default {
-    name: '${name}',
-
-    onlyClose: true,
-
-    mixins: [modal],
-
-    props: {
-        record: {
-            type: Object,
-            default: () => ({})
-        }
-    },
-
-    data() {
-        return {
-            DetailFormOptions
-        };
-    }
+    name: '${name}DetailModal',
+    props: {record: {type: Object, required: true}},
+    data() { return {label: DetailFormOptions.fieldDefs[0].label}; }
 };
 </script>
 `;
-};

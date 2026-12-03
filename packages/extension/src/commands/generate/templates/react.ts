@@ -1,100 +1,37 @@
-// import genFH from './fileheader';
-export default (name: string) => {
-    const langId = 'typescript';
-    // const fileheader = genFH(langId);
-    return `
-import {Button} from 'antd';
-import {useState} from 'react';
-import {useTranslation} from 'react-i18next';
-import {connect} from 'react-redux';
-
-import {useModal} from '@yqg/react';
-import YqgSimpleForm from '@yqg/react/src/component/yqg-simple-form';
-import YqgSimpleTable from '@yqg/react/src/component/yqg-simple-table';
-
-import saveFileFromResponse from 'yqg-common/utils/save-file';
-
-import Xxx from 'common/resource/xxx';
-import YqgPrivilege from 'common/component/yqg-privilege';
-import {PRIVILEGE_DEMO} from 'common/constant/basic/privilege';
-import {ApiParams, usePagination} from 'common/hook';
-import {isAuthorized} from 'common/util/privilege';
-
+export default (name: string) => `import * as React from 'react';
 import {FormOptions, TableOptions} from './constant/options';
-import EditModal from './modal/edit';
+import EditModal from './modal/edit-modal';
 
-type Props = {location: any, currentUser: object};
-const ${name}: React.FC<Props> = ({currentUser, location}) => {
-    const {t} = useTranslation();
-    const {query: {companyId}} = location;
+export default function ${name}() {
+    const [rows, setRows] = React.useState<{id: number; name: string}[]>([]);
+    const nextId = React.useRef(1);
+    const [editing, setEditing] = React.useState<{id: number; name: string} | null>(null);
+    const [query, setQuery] = React.useState('');
 
-    const [records, setRecords] = useState<any[]>(null);
-
-    const {
-        onSearchNext,
-        onRefresh
-    } = usePagination(fetchList);
-    const {open} = useModal();
-
-    async function fetchList({params}: ApiParams) {
-        const {data: {body}} = await Xxx.list({params: {
-            companyId, ...params
-        }});
-        setRecords(body);
+    function save(name: string) {
+        if (!editing) return;
+        const updated = {...editing, name};
+        setRows(current => current.some(row => row.id === updated.id)
+            ? current.map(row => row.id === updated.id ? updated : row)
+            : [...current, updated]);
+        setEditing(null);
     }
 
-    const onExport = async ({form}) => {
-        const params = form.getFieldsValue();
-        const res = await Xxx.export({params: {
-            companyId, ...params
-        }, responseType: 'blob'});
-        saveFileFromResponse(res);
-    };
-
-    const onEdit = (record?: any) => {
-        open(EditModal, {record, location}).then(onRefresh, x => x);
-    };
-
-    const extraBtns = formCtx => (
-        <YqgPrivilege
-            hasAny={[PRIVILEGE_DEMO]}
-        >
-            <Button
-                type="primary"
-                onClick={() => onEdit()}
-            >
-                {t('common.submit')}
-            </Button>
-            <Button onClick={() => onExport(formCtx)}>
-                {t('common.export')}
-            </Button>
-        </YqgPrivilege>
-    );
-
     return (
-        <>
-            <YqgSimpleForm
-                {...{
-                    autoSearch: true,
-                    tagVisible: true,
-                    options: FormOptions,
-                    onConfirm: onSearchNext,
-                    onReset: onSearchNext,
-                    extraBtns,
-                    confirmLabel: 'common.query',
-                    ctx: {companyId}
-                }}
-            />
-            <YqgSimpleTable
-                {...{
-                    options: TableOptions,
-                    records,
-                    ctx: {onEdit, companyId, currentUser, isAuthorized}
-                }}
-            />
-        </>
+        <section>
+            <label>{FormOptions.fieldDefs[0].label}<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+            <button onClick={() => setEditing({id: nextId.current++, name: ''})}>新建</button>
+            <table>
+                <thead><tr><th>{TableOptions.colDefs[0].label}</th><th>操作</th></tr></thead>
+                <tbody>{rows.filter(row => row.name.includes(query)).map(row => (
+                    <tr key={row.id}>
+                        <td>{row.name}</td>
+                        <td><button onClick={() => setEditing(row)}>编辑</button></td>
+                    </tr>
+                ))}</tbody>
+            </table>
+            {editing && <EditModal key={editing.id} name={editing.name} label={FormOptions.fieldDefs[0].label} onSave={save} onCancel={() => setEditing(null)} />}
+        </section>
     );
-};
-
-export default connect(state => ({currentUser: state.user}))(${name});
-`}
+}
+`;

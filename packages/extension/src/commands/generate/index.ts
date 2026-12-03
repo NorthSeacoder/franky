@@ -59,13 +59,13 @@ class WpGeneratorStrategy implements GeneratorStrategy {
         const name = upperFirst(camelCase(componentName));
         await writeFile(`${path}/index.tsx`, WpIndexTpl(name));
         await writeFile(`${path}/constant/index.tsx`, WpFieldTpl());
-        await this.generateModal(uri, name);
+        await this.generateModal(uri);
     }
 
-    private async generateModal(uri: Uri, name: string): Promise<void> {
+    private async generateModal(uri: Uri): Promise<void> {
         const {path} = uri;
-        await writeFile(`${path}/modal/edit.tsx`, WpEditModalTpl(name));
-        await writeFile(`${path}/modal/view.tsx`, WpDetailModalTpl(name));
+        await writeFile(`${path}/modal/edit.tsx`, WpEditModalTpl());
+        await writeFile(`${path}/modal/view.tsx`, WpDetailModalTpl());
     }
 }
 
